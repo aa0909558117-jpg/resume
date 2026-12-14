@@ -780,5 +780,661 @@
       }
     }
   </script>
+
+  <!-- ==================== 個人 AI 數位履歷分身 Chatbot Widget ==================== -->
+  <div id="ky-ai-widget" class="no-print" aria-live="polite">
+    <button id="ky-ai-fab" type="button" aria-label="開啟康雅媛 AI 數位分身" title="與雅媛的 AI 分身對話">
+      <span class="ky-ai-pulse"></span>
+      <span class="ky-ai-fab-badge">AI</span>
+      <svg class="ky-ai-icon-bot" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+        <rect x="3" y="8" width="18" height="12" rx="4"></rect>
+        <path d="M12 2v6"></path>
+        <circle cx="12" cy="2" r="1.2" fill="currentColor"></circle>
+        <circle cx="8.5" cy="13.5" r="1.3" fill="currentColor"></circle>
+        <circle cx="15.5" cy="13.5" r="1.3" fill="currentColor"></circle>
+        <path d="M9 17h6"></path>
+      </svg>
+      <svg class="ky-ai-icon-close" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+        <line x1="18" y1="6" x2="6" y2="18"></line>
+        <line x1="6" y1="6" x2="18" y2="18"></line>
+      </svg>
+    </button>
+
+    <section id="ky-ai-panel" role="dialog" aria-label="康雅媛 AI 數位履歷分身對話視窗" aria-hidden="true">
+      <header class="ky-ai-header">
+        <div class="ky-ai-header-left">
+          <div class="ky-ai-avatar">
+            <span>雅媛</span>
+            <span class="ky-ai-online-dot"></span>
+          </div>
+          <div>
+            <div class="ky-ai-title">
+              康雅媛 AI 數位分身
+              <span class="ky-ai-tag">Agentic Resume</span>
+            </div>
+            <div class="ky-ai-subtitle">萬能科大企管系 • 營運與數據分析</div>
+          </div>
+        </div>
+        <button id="ky-ai-close" type="button" aria-label="關閉對話視窗" title="縮小視窗">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="6 9 12 15 18 9"></polyline>
+          </svg>
+        </button>
+      </header>
+
+      <div class="ky-ai-chips" role="group" aria-label="快速提問">
+        <button type="button" class="ky-ai-chip" data-query="請自我介紹">📌 請自我介紹</button>
+        <button type="button" class="ky-ai-chip" data-query="介紹你的產業分析專案">📊 介紹你的產業分析專案</button>
+        <button type="button" class="ky-ai-chip" data-query="你的企管核心專長">💼 你的企管核心專長</button>
+        <button type="button" class="ky-ai-chip" data-query="如何聯絡你">📬 如何聯絡你</button>
+      </div>
+
+      <div id="ky-ai-messages" class="ky-ai-messages"></div>
+
+      <form id="ky-ai-form" class="ky-ai-input-area" autocomplete="off">
+        <input id="ky-ai-input" type="text" placeholder="輸入想了解的問題（如：學歷、麥當勞經歷、未來目標…）" maxlength="120" aria-label="輸入訊息" />
+        <button id="ky-ai-send" type="submit" aria-label="送出訊息">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="22" y1="2" x2="11" y2="13"></line>
+            <polygon points="22 2 15 22 11 13 2 9 22 2"></polygon>
+          </svg>
+        </button>
+      </form>
+    </section>
+  </div>
+
+  <style>
+    #ky-ai-widget {
+      --ky-bg: #ffffff;
+      --ky-surface: #f8fafc;
+      --ky-border: #e2e8f0;
+      --ky-text: #0f172a;
+      --ky-muted: #64748b;
+      --ky-bot-bubble: #f1f5f9;
+      --ky-primary: #2563eb;
+      --ky-indigo: #4f46e5;
+      --ky-shadow: 0 20px 45px -12px rgba(15, 23, 42, 0.28);
+      font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans TC", sans-serif;
+      position: fixed;
+      right: 22px;
+      bottom: 22px;
+      z-index: 9999;
+    }
+
+    html.dark #ky-ai-widget {
+      --ky-bg: #0f172a;
+      --ky-surface: #020617;
+      --ky-border: #1e293b;
+      --ky-text: #f1f5f9;
+      --ky-muted: #94a3b8;
+      --ky-bot-bubble: #1e293b;
+      --ky-shadow: 0 22px 50px -12px rgba(0, 0, 0, 0.65);
+    }
+
+    #ky-ai-fab {
+      position: relative;
+      width: 60px;
+      height: 60px;
+      border-radius: 9999px;
+      border: none;
+      cursor: pointer;
+      color: #ffffff;
+      background: linear-gradient(135deg, var(--ky-primary), var(--ky-indigo));
+      box-shadow: 0 10px 26px rgba(37, 99, 235, 0.45);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.25s ease;
+    }
+
+    #ky-ai-fab:hover {
+      transform: translateY(-3px) scale(1.04);
+      box-shadow: 0 14px 32px rgba(79, 70, 229, 0.55);
+    }
+
+    .ky-ai-pulse {
+      position: absolute;
+      inset: -5px;
+      border-radius: 9999px;
+      background: linear-gradient(135deg, rgba(59, 130, 246, 0.55), rgba(99, 102, 241, 0.55));
+      z-index: -1;
+      animation: kyPulseGlow 2.4s ease-out infinite;
+    }
+
+    @keyframes kyPulseGlow {
+      0% { transform: scale(0.95); opacity: 0.75; }
+      70% { transform: scale(1.25); opacity: 0; }
+      100% { transform: scale(1.25); opacity: 0; }
+    }
+
+    .ky-ai-fab-badge {
+      position: absolute;
+      top: -3px;
+      right: -3px;
+      font-size: 10px;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      padding: 2px 6px;
+      border-radius: 9999px;
+      background: #10b981;
+      color: #ffffff;
+      border: 2px solid var(--ky-bg);
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.2);
+    }
+
+    #ky-ai-fab svg {
+      width: 26px;
+      height: 26px;
+      transition: transform 0.22s ease, opacity 0.22s ease;
+    }
+
+    #ky-ai-fab .ky-ai-icon-close {
+      position: absolute;
+      opacity: 0;
+      transform: rotate(-90deg) scale(0.6);
+    }
+
+    #ky-ai-widget.is-open #ky-ai-fab .ky-ai-icon-bot,
+    #ky-ai-widget.is-open #ky-ai-fab .ky-ai-fab-badge,
+    #ky-ai-widget.is-open #ky-ai-fab .ky-ai-pulse {
+      opacity: 0;
+      transform: scale(0.6);
+      pointer-events: none;
+    }
+
+    #ky-ai-widget.is-open #ky-ai-fab .ky-ai-icon-close {
+      opacity: 1;
+      transform: rotate(0deg) scale(1);
+    }
+
+    #ky-ai-panel {
+      position: absolute;
+      right: 0;
+      bottom: 76px;
+      width: 380px;
+      max-width: calc(100vw - 28px);
+      height: 540px;
+      max-height: calc(100vh - 115px);
+      background: var(--ky-bg);
+      color: var(--ky-text);
+      border: 1px solid var(--ky-border);
+      border-radius: 20px;
+      box-shadow: var(--ky-shadow);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      opacity: 0;
+      transform: translateY(16px) scale(0.96);
+      transform-origin: bottom right;
+      pointer-events: none;
+      transition: opacity 0.26s cubic-bezier(0.16, 1, 0.3, 1), transform 0.26s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    #ky-ai-widget.is-open #ky-ai-panel {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+      pointer-events: auto;
+    }
+
+    .ky-ai-header {
+      padding: 14px 16px;
+      background: linear-gradient(135deg, #1d4ed8, #4f46e5);
+      color: #ffffff;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .ky-ai-header-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .ky-ai-avatar {
+      position: relative;
+      width: 38px;
+      height: 38px;
+      border-radius: 12px;
+      background: rgba(255, 255, 255, 0.18);
+      border: 1px solid rgba(255, 255, 255, 0.3);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 12px;
+      font-weight: 800;
+      flex-shrink: 0;
+    }
+
+    .ky-ai-online-dot {
+      position: absolute;
+      right: -2px;
+      bottom: -2px;
+      width: 10px;
+      height: 10px;
+      border-radius: 9999px;
+      background: #10b981;
+      border: 2px solid #3730a3;
+    }
+
+    .ky-ai-title {
+      font-size: 14px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .ky-ai-tag {
+      font-size: 10px;
+      font-weight: 600;
+      padding: 1px 6px;
+      border-radius: 9999px;
+      background: rgba(255, 255, 255, 0.2);
+    }
+
+    .ky-ai-subtitle {
+      font-size: 11px;
+      color: rgba(224, 231, 255, 0.9);
+      margin-top: 1px;
+    }
+
+    #ky-ai-close {
+      background: rgba(255, 255, 255, 0.14);
+      border: none;
+      color: #ffffff;
+      width: 30px;
+      height: 30px;
+      border-radius: 8px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: background 0.15s ease;
+    }
+
+    #ky-ai-close:hover {
+      background: rgba(255, 255, 255, 0.26);
+    }
+
+    .ky-ai-chips {
+      padding: 10px 12px;
+      background: var(--ky-surface);
+      border-bottom: 1px solid var(--ky-border);
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .ky-ai-chip {
+      font-size: 11.5px;
+      font-weight: 600;
+      padding: 5px 10px;
+      border-radius: 9999px;
+      border: 1px solid var(--ky-border);
+      background: var(--ky-bg);
+      color: var(--ky-text);
+      cursor: pointer;
+      transition: all 0.18s ease;
+    }
+
+    .ky-ai-chip:hover {
+      border-color: var(--ky-primary);
+      color: var(--ky-primary);
+      transform: translateY(-1px);
+    }
+
+    .ky-ai-messages {
+      flex: 1;
+      overflow-y: auto;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      scroll-behavior: smooth;
+    }
+
+    .ky-ai-msg {
+      display: flex;
+      flex-direction: column;
+      max-width: 86%;
+      animation: kyFadeUp 0.2s ease-out;
+    }
+
+    @keyframes kyFadeUp {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .ky-ai-msg.bot { align-self: flex-start; }
+    .ky-ai-msg.user { align-self: flex-end; }
+
+    .ky-ai-bubble {
+      padding: 10px 13px;
+      border-radius: 16px;
+      font-size: 13px;
+      line-height: 1.6;
+      word-break: break-word;
+    }
+
+    .ky-ai-msg.bot .ky-ai-bubble {
+      background: var(--ky-bot-bubble);
+      color: var(--ky-text);
+      border-top-left-radius: 4px;
+    }
+
+    .ky-ai-msg.user .ky-ai-bubble {
+      background: linear-gradient(135deg, var(--ky-primary), var(--ky-indigo));
+      color: #ffffff;
+      border-top-right-radius: 4px;
+    }
+
+    .ky-ai-bubble ul { margin: 6px 0 2px; padding-left: 16px; }
+    .ky-ai-bubble li { margin-bottom: 4px; }
+
+    .ky-ai-action-btn {
+      margin-top: 8px;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 7px 12px;
+      border-radius: 10px;
+      font-size: 12px;
+      font-weight: 700;
+      color: #ffffff;
+      background: linear-gradient(135deg, #2563eb, #4f46e5);
+      text-decoration: none;
+      border: none;
+      cursor: pointer;
+      box-shadow: 0 4px 12px rgba(37, 99, 235, 0.28);
+      transition: transform 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .ky-ai-action-btn:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 6px 16px rgba(37, 99, 235, 0.4);
+    }
+
+    .ky-ai-typing {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 4px 2px;
+    }
+
+    .ky-ai-typing span {
+      width: 6px;
+      height: 6px;
+      border-radius: 9999px;
+      background: var(--ky-muted);
+      animation: kyTypingBounce 1.2s infinite ease-in-out;
+    }
+
+    .ky-ai-typing span:nth-child(2) { animation-delay: 0.15s; }
+    .ky-ai-typing span:nth-child(3) { animation-delay: 0.3s; }
+
+    @keyframes kyTypingBounce {
+      0%, 80%, 100% { transform: translateY(0); opacity: 0.45; }
+      40% { transform: translateY(-5px); opacity: 1; }
+    }
+
+    .ky-ai-input-area {
+      padding: 10px 12px;
+      border-top: 1px solid var(--ky-border);
+      background: var(--ky-bg);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    #ky-ai-input {
+      flex: 1;
+      height: 38px;
+      padding: 0 12px;
+      border-radius: 12px;
+      border: 1px solid var(--ky-border);
+      background: var(--ky-surface);
+      color: var(--ky-text);
+      font-size: 13px;
+      outline: none;
+      transition: border-color 0.15s ease;
+    }
+
+    #ky-ai-input:focus { border-color: var(--ky-primary); }
+
+    #ky-ai-send {
+      width: 38px;
+      height: 38px;
+      border-radius: 12px;
+      border: none;
+      background: var(--ky-primary);
+      color: #ffffff;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: background 0.15s ease, transform 0.15s ease;
+    }
+
+    #ky-ai-send:hover { background: #1d4ed8; transform: scale(1.03); }
+
+    @media (max-width: 480px) {
+      #ky-ai-widget { right: 14px; bottom: 14px; }
+      #ky-ai-panel { width: calc(100vw - 28px); height: 72vh; }
+    }
+
+    @media print {
+      #ky-ai-widget { display: none !important; }
+    }
+  </style>
+
+  <script>
+    (function () {
+      const widget = document.getElementById('ky-ai-widget');
+      const fab = document.getElementById('ky-ai-fab');
+      const closeBtn = document.getElementById('ky-ai-close');
+      const panel = document.getElementById('ky-ai-panel');
+      const messagesEl = document.getElementById('ky-ai-messages');
+      const form = document.getElementById('ky-ai-form');
+      const input = document.getElementById('ky-ai-input');
+      const chips = document.querySelectorAll('.ky-ai-chip');
+
+      let hasGreeted = false;
+      let isBusy = false;
+
+      const WELCOME_TEXT =
+        '你好！我是雅媛的分身，隨時為您介紹雅媛的企管專業與產業專案成果，想了解什麼呢？';
+
+      const KNOWLEDGE = {
+        intro: {
+          html:
+            '您好！我是 <strong>康雅媛</strong> 的 AI 數位履歷分身 👋<br><br>' +
+            '<ul>' +
+            '<li>🎓 <strong>學歷背景：</strong>目前就讀 <strong>萬能科技大學 企業管理系（進修部四系1甲）</strong>，高中畢業於新興高中資料處理科，具備商管與資訊雙重底蘊。</li>' +
+            '<li>🍔 <strong>實務歷練：</strong>現任 <strong>台灣麥當勞訓練員 (Crew Trainer)</strong>，負責新人 SOP 培訓（合格率 100%、上手期縮短 25%）與門市原物料損耗控管（穩定低於 1.5%）。</li>' +
+            '<li>🚀 <strong>職涯目標：</strong>朝向 <strong>營運分析師、專案管理主管、行政管理主管</strong> 發展，將現場管理經驗轉化為數據決策力。</li>' +
+            '</ul>',
+          action: { label: '✨ 前往查看工作經歷', target: '#experience' }
+        },
+        project: {
+          html:
+            '雅媛結合企管與資料處理專長，打造了多項 <strong>實務數據與流程優化專案</strong> 📊：<br><br>' +
+            '<ul>' +
+            '<li><strong>1. 門市原料消耗與損耗率走勢監控：</strong>透過互動式數據圖表交叉比對月度採購與報廢數據，模擬 FIFO 先進先出與備料預估模型，成功將耗損率由 2.8% 收斂至 1.3%，單季省下約 4.2 萬元。</li>' +
+            '<li><strong>2. Excel 進銷存自動試算與異常警示表：</strong>運用 VLOOKUP/XLOOKUP、SUMIFS 與條件式格式，減少 40% 人工核算時間並即時預警低庫存。</li>' +
+            '<li><strong>3. 門市新進員工標準化培訓檢核設計：</strong>拆解 SOP 步驟並建立分週考核清單，使新人失誤率降低 30%。</li>' +
+            '</ul>',
+          action: { label: '📊 立即前往「實務專案展示區」', target: '#projects' }
+        },
+        skills: {
+          html:
+            '雅媛的 <strong>企管核心專長與技能矩陣</strong> 涵蓋四大面向 💼：<br><br>' +
+            '<ul>' +
+            '<li>📈 <strong>商務數據分析 & Excel 進階統計：</strong>擅長樞紐分析表、進階函數勾稽、進銷存盤點對帳與圖表視覺化。</li>' +
+            '<li>📋 <strong>專案管理 & 流程優化：</strong>具備 SOP 標準化拆解、新人培訓制度建立與跨站點協同執行力。</li>' +
+            '<li>💰 <strong>成本與財務基礎：</strong>熟悉初級會計觀念、POS 收銀零誤差對帳與原物料損耗率控制。</li>' +
+            '<li>📜 <strong>專業認證：</strong>網頁軟體應用丙級技術士、商業管理專業認證、麥當勞訓練員認證。</li>' +
+            '</ul>',
+          action: { label: '💼 查看完整技能與證照', target: '#skills' }
+        },
+        contact: {
+          html:
+            '歡迎隨時與雅媛聯繫安排面談或實習／正職交流 📬：<br><br>' +
+            '<ul>' +
+            '<li>📧 <strong>電子信箱：</strong><a href="mailto:aa0909558117@gmail.com" style="color:#2563eb;font-weight:600;">aa0909558117@gmail.com</a></li>' +
+            '<li>📱 <strong>聯絡電話：</strong><a href="tel:0909558117" style="color:#2563eb;font-weight:600;">0909-558-117</a></li>' +
+            '<li>📍 <strong>期望地點：</strong>桃園市（可配合雙北／桃園通勤）</li>' +
+            '</ul>',
+          action: { label: '📬 前往聯絡區塊 / 複製信箱', target: '#contact' }
+        },
+        goal: {
+          html:
+            '雅媛的未來職涯規劃非常明確 🎯：<br><br>' +
+            '期望從 <strong>商業數據／營運分析</strong> 與 <strong>行政專案執行</strong> 起步，持續深化 Excel 進階統計與企業管理實務，中長期朝向 <strong>營運分析師、專案管理主管、行政管理主管</strong> 邁進，協助團隊提升流程效率與成本控管表現！',
+          action: { label: '📈 查看核心量化優勢', target: '#metrics' }
+        },
+        fallback: {
+          html:
+            '謝謝您的提問！目前我可以為您詳細介紹雅媛的以下資訊：<br>' +
+            '• <strong>個人簡介與萬能科大企管系背景</strong><br>' +
+            '• <strong>實務專案成果與數據分析圖表</strong><br>' +
+            '• <strong>商務數據／Excel／流程優化專長</strong><br>' +
+            '• <strong>聯絡方式與面試邀約</strong><br><br>' +
+            '您可以點擊上方的快速提問標籤，或直接輸入關鍵字（例如：「專案」、「麥當勞」、「專長」、「聯絡」）！'
+        }
+      };
+
+      function toggleWidget(forceOpen) {
+        const willOpen = typeof forceOpen === 'boolean' ? forceOpen : !widget.classList.contains('is-open');
+        widget.classList.toggle('is-open', willOpen);
+        panel.setAttribute('aria-hidden', String(!willOpen));
+
+        if (willOpen && !hasGreeted) {
+          hasGreeted = true;
+          appendBotMessageWithTyping(WELCOME_TEXT, null, true);
+        }
+
+        if (willOpen) {
+          setTimeout(() => input.focus(), 220);
+        }
+      }
+
+      function appendUserMessage(text) {
+        const msg = document.createElement('div');
+        msg.className = 'ky-ai-msg user';
+        const bubble = document.createElement('div');
+        bubble.className = 'ky-ai-bubble';
+        bubble.textContent = text;
+        msg.appendChild(bubble);
+        messagesEl.appendChild(msg);
+        scrollToBottom();
+      }
+
+      function appendBotMessageWithTyping(content, action, isPlainText = false) {
+        isBusy = true;
+
+        const msg = document.createElement('div');
+        msg.className = 'ky-ai-msg bot';
+        const bubble = document.createElement('div');
+        bubble.className = 'ky-ai-bubble';
+        bubble.innerHTML = '<div class="ky-ai-typing"><span></span><span></span><span></span></div>';
+        msg.appendChild(bubble);
+        messagesEl.appendChild(msg);
+        scrollToBottom();
+
+        setTimeout(() => {
+          if (isPlainText) {
+            bubble.textContent = '';
+            let idx = 0;
+            const timer = setInterval(() => {
+              bubble.textContent += content.charAt(idx);
+              idx++;
+              scrollToBottom();
+              if (idx >= content.length) {
+                clearInterval(timer);
+                if (action) addActionButton(bubble, action);
+                isBusy = false;
+              }
+            }, 22);
+          } else {
+            bubble.innerHTML = content;
+            if (action) addActionButton(bubble, action);
+            scrollToBottom();
+            isBusy = false;
+          }
+        }, 480);
+      }
+
+      function addActionButton(container, action) {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'ky-ai-action-btn';
+        btn.textContent = action.label;
+        btn.addEventListener('click', () => {
+          const targetEl = document.querySelector(action.target);
+          if (targetEl) {
+            targetEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            if (window.innerWidth <= 640) {
+              toggleWidget(false);
+            }
+          }
+        });
+        container.appendChild(btn);
+        scrollToBottom();
+      }
+
+      function resolveReply(query) {
+        const q = query.toLowerCase();
+        if (q.includes('自我介紹') || q.includes('介紹自己') || q.includes('你是誰') || q.includes('學歷') || q.includes('萬能') || q.includes('麥當勞') || q.includes('經歷')) {
+          return KNOWLEDGE.intro;
+        }
+        if (q.includes('專案') || q.includes('產業') || q.includes('分析') || q.includes('圖表') || q.includes('進銷存') || q.includes('成果')) {
+          return KNOWLEDGE.project;
+        }
+        if (q.includes('專長') || q.includes('技能') || q.includes('企管') || q.includes('excel') || q.includes('證照') || q.includes('會計')) {
+          return KNOWLEDGE.skills;
+        }
+        if (q.includes('聯絡') || q.includes('信箱') || q.includes('電話') || q.includes('email') || q.includes('面試')) {
+          return KNOWLEDGE.contact;
+        }
+        if (q.includes('目標') || q.includes('未來') || q.includes('職涯') || q.includes('主管') || q.includes('分析師')) {
+          return KNOWLEDGE.goal;
+        }
+        return KNOWLEDGE.fallback;
+      }
+
+      function handleQuery(text) {
+        const clean = text.trim();
+        if (!clean || isBusy) return;
+        appendUserMessage(clean);
+        const reply = resolveReply(clean);
+        appendBotMessageWithTyping(reply.html, reply.action || null, false);
+      }
+
+      function scrollToBottom() {
+        messagesEl.scrollTop = messagesEl.scrollHeight;
+      }
+
+      fab.addEventListener('click', () => toggleWidget());
+      closeBtn.addEventListener('click', () => toggleWidget(false));
+
+      chips.forEach((chip) => {
+        chip.addEventListener('click', () => {
+          const q = chip.getAttribute('data-query');
+          handleQuery(q);
+        });
+      });
+
+      form.addEventListener('submit', (e) => {
+        e.preventDefault();
+        if (isBusy) return;
+        const val = input.value;
+        if (!val.trim()) return;
+        input.value = '';
+        handleQuery(val);
+      });
+    })();
+  </script>
 </body>
 </html>

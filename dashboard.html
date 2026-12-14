@@ -1,0 +1,966 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>企業財報與營運多維度戰情室 | 台積電 (2330) Web BI Dashboard</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+  <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
+  <style>
+    :root {
+      --bg: #070d1a;
+      --surface: #0f172a;
+      --surface-2: #162033;
+      --border: #1e293b;
+      --border-light: #334155;
+      --text: #f1f5f9;
+      --text-muted: #94a3b8;
+      --primary: #38bdf8;
+      --blue: #3b82f6;
+      --indigo: #6366f1;
+      --emerald: #10b981;
+      --amber: #f59e0b;
+      --rose: #f43f5e;
+      --radius: 16px;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans TC", sans-serif;
+      background: radial-gradient(circle at top right, #172554 0%, var(--bg) 42%);
+      background-color: var(--bg);
+      color: var(--text);
+      line-height: 1.55;
+      padding: 20px 16px 40px;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    a { color: var(--primary); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+
+    .container {
+      max-width: 1320px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    .source-banner {
+      background: linear-gradient(90deg, rgba(30, 58, 138, 0.55), rgba(15, 23, 42, 0.92));
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      border-radius: 14px;
+      padding: 13px 18px;
+      font-size: 13px;
+      color: #e2e8f0;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25);
+    }
+
+    .source-banner.is-custom {
+      background: linear-gradient(90deg, rgba(6, 95, 70, 0.55), rgba(15, 23, 42, 0.92));
+      border-color: rgba(16, 185, 129, 0.45);
+    }
+
+    .source-banner strong { color: #ffffff; }
+    .source-links { display: inline-flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+
+    .top-bar {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px 24px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+
+    .title-group h1 {
+      font-size: clamp(20px, 2.4vw, 26px);
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .ticker-pill {
+      font-size: 12px;
+      font-weight: 700;
+      padding: 3px 10px;
+      border-radius: 9999px;
+      background: rgba(56, 189, 248, 0.14);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      color: var(--primary);
+    }
+
+    .title-sub { margin-top: 4px; font-size: 12.5px; color: var(--text-muted); }
+
+    .data-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+
+    .btn {
+      appearance: none;
+      border: 1px solid var(--border-light);
+      background: var(--surface-2);
+      color: var(--text);
+      font-size: 12.5px;
+      font-weight: 600;
+      padding: 8px 13px;
+      border-radius: 10px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: all 0.16s ease;
+    }
+
+    .btn:hover { border-color: var(--primary); transform: translateY(-1px); }
+
+    .btn-primary {
+      background: linear-gradient(135deg, #2563eb, #4f46e5);
+      border-color: transparent;
+      color: #ffffff;
+      box-shadow: 0 6px 18px rgba(37, 99, 235, 0.32);
+    }
+
+    .btn-primary:hover { border-color: transparent; filter: brightness(1.08); }
+
+    .slicer-bar {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px 20px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+    }
+
+    .slicer-group { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+    .slicer-label { font-size: 12px; font-weight: 700; color: var(--text-muted); margin-right: 4px; }
+
+    .slicer-btn {
+      appearance: none;
+      border: 1px solid var(--border-light);
+      background: var(--surface-2);
+      color: var(--text-muted);
+      font-size: 12px;
+      font-weight: 700;
+      padding: 5px 12px;
+      border-radius: 9999px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .slicer-btn:hover { color: var(--text); border-color: var(--primary); }
+    .slicer-btn.active {
+      background: rgba(56, 189, 248, 0.18);
+      border-color: var(--primary);
+      color: var(--primary);
+    }
+
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 14px;
+    }
+
+    @media (max-width: 1024px) { .kpi-grid { grid-template-columns: repeat(2, 1fr); } }
+    @media (max-width: 560px) { .kpi-grid { grid-template-columns: 1fr; } }
+
+    .kpi-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px 20px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .kpi-card::before {
+      content: "";
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 3px;
+      background: linear-gradient(90deg, var(--primary), var(--indigo));
+    }
+
+    .kpi-label {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--text-muted);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .kpi-value {
+      margin-top: 8px;
+      font-size: clamp(22px, 2.2vw, 28px);
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      color: #ffffff;
+    }
+
+    .kpi-delta {
+      margin-top: 8px;
+      font-size: 12px;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .delta-up { color: var(--emerald); }
+    .delta-down { color: var(--rose); }
+    .delta-flat { color: var(--text-muted); }
+
+    .charts-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 16px;
+    }
+
+    @media (max-width: 960px) { .charts-grid { grid-template-columns: 1fr; } }
+
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px;
+    }
+
+    .panel-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+
+    .panel-title { font-size: 15px; font-weight: 800; color: #ffffff; }
+    .panel-sub { font-size: 12px; color: var(--text-muted); }
+    .chart-wrap { position: relative; height: 300px; width: 100%; }
+
+    .table-wrap {
+      width: 100%;
+      overflow-x: auto;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+      min-width: 780px;
+    }
+
+    thead th {
+      background: var(--surface-2);
+      color: var(--text-muted);
+      font-weight: 700;
+      text-align: right;
+      padding: 11px 14px;
+      border-bottom: 1px solid var(--border);
+      white-space: nowrap;
+    }
+
+    thead th:first-child,
+    thead th:nth-child(2) { text-align: left; }
+
+    tbody td {
+      padding: 10px 14px;
+      border-bottom: 1px solid var(--border);
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+    }
+
+    tbody td:first-child,
+    tbody td:nth-child(2) { text-align: left; font-weight: 600; }
+
+    tbody tr:hover { background: rgba(56, 189, 248, 0.05); }
+    tr.subtotal-row { background: rgba(59, 130, 246, 0.12); font-weight: 800; color: #ffffff; }
+    tr.grandtotal-row { background: rgba(99, 102, 241, 0.22); font-weight: 800; color: #ffffff; }
+
+    .table-note {
+      margin-top: 12px;
+      padding: 10px 14px;
+      border-radius: 10px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      font-size: 12px;
+      color: var(--text-muted);
+      line-height: 1.65;
+    }
+
+    .bi-footer {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px 22px;
+      font-size: 12.5px;
+      color: var(--text-muted);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .bi-footer strong { color: var(--text); }
+    .footer-links { display: flex; flex-wrap: wrap; gap: 14px; }
+
+    @media print {
+      body { background: #ffffff !important; color: #0f172a !important; padding: 0 !important; }
+      .no-print { display: none !important; }
+      .panel, .kpi-card, .top-bar, .source-banner, .bi-footer {
+        background: #ffffff !important;
+        color: #0f172a !important;
+        border-color: #cbd5e1 !important;
+        box-shadow: none !important;
+      }
+      .kpi-value, .panel-title, tr.subtotal-row, tr.grandtotal-row { color: #0f172a !important; }
+      a { color: #1d4ed8 !important; }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div id="source-banner" class="source-banner">
+      <div id="banner-text">
+        📊 本戰情室目前採用<strong>【台積電 (2330) 公開財報資訊】</strong>作為商業分析與作品集展示範例
+        （引用來源：
+        <span class="source-links">
+          <a href="https://mops.twse.com.tw/" target="_blank" rel="noopener noreferrer">公開資訊觀測站</a> ｜
+          <a href="https://goodinfo.tw/tw/StockFinDetail.asp?RPT_CAT=IS_M_QUAR&STOCK_ID=2330" target="_blank" rel="noopener noreferrer">Goodinfo 財報明細</a> ｜
+          <a href="https://statementdog.com/analysis/2330" target="_blank" rel="noopener noreferrer">財報狗</a>
+        </span>）。
+        本系統採資料與介面分離設計，未來應用於自家公司時，僅需點擊「匯入本公司資料」替換為內部 CSV/Excel，即可 3 秒轉換為專屬營運看板！
+      </div>
+    </div>
+
+    <header class="top-bar">
+      <div class="title-group">
+        <h1>
+          企業財報與營運多維度戰情室
+          <span class="ticker-pill" id="company-badge">示範標的：台積電 (2330)</span>
+        </h1>
+        <p class="title-sub" id="unit-subtitle">
+          Web BI Executive Dashboard • 涵蓋近 8 季合併損益趨勢、毛利結構與年度樞紐分析（金額單位：新台幣億元）
+        </p>
+      </div>
+
+      <div class="data-actions no-print">
+        <button id="btn-download-template" class="btn" type="button">📥 下載標準資料範本 (.csv)</button>
+        <button id="btn-import-trigger" class="btn btn-primary" type="button">📂 匯入本公司資料 (.csv / .xlsx)</button>
+        <button id="btn-restore-demo" class="btn" type="button">🔄 切回上市櫃示範財報</button>
+        <input id="file-input" type="file" accept=".csv,.xlsx,.xls" hidden />
+      </div>
+    </header>
+
+    <section class="slicer-bar no-print" aria-label="互動切片器">
+      <div class="slicer-group" id="year-slicers">
+        <span class="slicer-label">年度篩選：</span>
+      </div>
+      <div class="slicer-group" id="quarter-slicers">
+        <span class="slicer-label">季度篩選：</span>
+        <button class="slicer-btn active" data-quarter="ALL" type="button">全部季度</button>
+        <button class="slicer-btn" data-quarter="Q1" type="button">Q1</button>
+        <button class="slicer-btn" data-quarter="Q2" type="button">Q2</button>
+        <button class="slicer-btn" data-quarter="Q3" type="button">Q3</button>
+        <button class="slicer-btn" data-quarter="Q4" type="button">Q4</button>
+      </div>
+    </section>
+
+    <section class="kpi-grid" aria-label="核心財務指標">
+      <div class="kpi-card">
+        <div class="kpi-label"><span>累計營業收入</span><span>REVENUE</span></div>
+        <div class="kpi-value" id="kpi-rev">--</div>
+        <div class="kpi-delta" id="kpi-rev-delta">--</div>
+      </div>
+
+      <div class="kpi-card">
+        <div class="kpi-label"><span>累計營業毛利</span><span>GROSS PROFIT</span></div>
+        <div class="kpi-value" id="kpi-gp">--</div>
+        <div class="kpi-delta" id="kpi-gp-delta">--</div>
+      </div>
+
+      <div class="kpi-card">
+        <div class="kpi-label"><span>平均毛利率 (%)</span><span>GROSS MARGIN</span></div>
+        <div class="kpi-value" id="kpi-gm">--</div>
+        <div class="kpi-delta" id="kpi-gm-delta">--</div>
+      </div>
+
+      <div class="kpi-card">
+        <div class="kpi-label"><span>累計稅後淨利</span><span>NET INCOME</span></div>
+        <div class="kpi-value" id="kpi-ni">--</div>
+        <div class="kpi-delta" id="kpi-ni-delta">--</div>
+      </div>
+    </section>
+
+    <section class="charts-grid">
+      <div class="panel">
+        <div class="panel-head">
+          <div>
+            <div class="panel-title">📊 季度「營業收入 vs. 稅後淨利」雙軸複合圖</div>
+            <div class="panel-sub">長條圖為營業收入、折線圖為稅後淨利（隨上方切片器即時連動）</div>
+          </div>
+        </div>
+        <div class="chart-wrap">
+          <canvas id="revNetChart"></canvas>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-head">
+          <div>
+            <div class="panel-title">📈 各季度「毛利率 (%) 與營益率 (%)」趨勢圖</div>
+            <div class="panel-sub">追蹤企業核心獲利能力與本業營業利益率變化</div>
+          </div>
+        </div>
+        <div class="chart-wrap">
+          <canvas id="marginTrendChart"></canvas>
+        </div>
+      </div>
+    </section>
+
+    <section class="panel">
+      <div class="panel-head">
+        <div>
+          <div class="panel-title">📑 動態季度財務樞紐對照表 (Financial Pivot Table)</div>
+          <div class="panel-sub">依年度與季度展開損益表現與營收佔比，並自動計算年度小計與合計</div>
+        </div>
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>年度</th>
+              <th>季度</th>
+              <th>營業收入</th>
+              <th>營業毛利</th>
+              <th>毛利率 (%)</th>
+              <th>營業利益</th>
+              <th>營益率 (%)</th>
+              <th>稅後淨利</th>
+              <th>營收佔比 (%)</th>
+            </tr>
+          </thead>
+          <tbody id="pivot-tbody"></tbody>
+        </table>
+      </div>
+
+      <div class="table-note" id="table-note">
+        <strong>表格註記：</strong>資料期間為 2024 Q1 – 2025 Q4（近 8 季合併財報），金額單位為 <strong>新台幣億元</strong>，稅後淨利採歸屬於母公司業主淨利。
+        引用來源：
+        <a href="https://mops.twse.com.tw/" target="_blank" rel="noopener noreferrer">台灣證券交易所 公開資訊觀測站 (MOPS)</a> ｜
+        <a href="https://goodinfo.tw/tw/StockFinDetail.asp?RPT_CAT=IS_M_QUAR&STOCK_ID=2330" target="_blank" rel="noopener noreferrer">Goodinfo! 台積電 (2330) 財報明細</a> ｜
+        <a href="https://statementdog.com/analysis/2330" target="_blank" rel="noopener noreferrer">財報狗 台積電 (2330) 財務分析</a>
+      </div>
+    </section>
+
+    <footer class="bi-footer">
+      <div><strong>資料來源與完整引用出處：</strong></div>
+      <div class="footer-links">
+        <a href="https://mops.twse.com.tw/" target="_blank" rel="noopener noreferrer">🔗 台灣證券交易所 公開資訊觀測站 (MOPS)</a>
+        <a href="https://goodinfo.tw/tw/StockFinDetail.asp?RPT_CAT=IS_M_QUAR&STOCK_ID=2330" target="_blank" rel="noopener noreferrer">🔗 Goodinfo! 台灣股市資訊網 (2330 季度損益)</a>
+        <a href="https://statementdog.com/analysis/2330" target="_blank" rel="noopener noreferrer">🔗 財報狗 StatementDog (2330 財務分析)</a>
+      </div>
+      <div>
+        <strong>免責聲明：</strong>本戰情室所載上市櫃公司公開財報數值僅供商業智慧 (BI) 視覺化教學、財務分析練習與作品集展示之用，不構成任何投資建議；實際財務數據請以台灣證券交易所公開資訊觀測站正式公告為準。
+      </div>
+    </footer>
+  </div>
+
+  <script>
+    (function () {
+      const DEMO_DATA = [
+        { year: '2024', quarter: 'Q1', rev: 5926.44, gp: 3145.05, op: 2490.18, ni: 2254.85, gm: 53.07, om: 42.02 },
+        { year: '2024', quarter: 'Q2', rev: 6735.10, gp: 3581.24, op: 2865.56, ni: 2476.61, gm: 53.17, om: 42.55 },
+        { year: '2024', quarter: 'Q3', rev: 7596.92, gp: 4393.46, op: 3607.66, ni: 3250.80, gm: 57.83, om: 47.49 },
+        { year: '2024', quarter: 'Q4', rev: 8684.61, gp: 5123.78, op: 4257.13, ni: 3744.69, gm: 59.00, om: 49.02 },
+        { year: '2025', quarter: 'Q1', rev: 8392.54, gp: 4933.95, op: 4070.81, ni: 3607.33, gm: 58.79, om: 48.50 },
+        { year: '2025', quarter: 'Q2', rev: 9337.92, gp: 5473.69, op: 4634.24, ni: 3974.93, gm: 58.62, om: 49.63 },
+        { year: '2025', quarter: 'Q3', rev: 9899.18, gp: 5885.43, op: 5006.85, ni: 4517.55, gm: 59.45, om: 50.58 },
+        { year: '2025', quarter: 'Q4', rev: 10460.90, gp: 6519.87, op: 5649.02, ni: 5054.15, gm: 62.33, om: 54.00 }
+      ];
+
+      let activeData = [...DEMO_DATA];
+      let isCustomMode = false;
+      let selectedYear = 'ALL';
+      let selectedQuarter = 'ALL';
+
+      const el = {
+        banner: document.getElementById('source-banner'),
+        bannerText: document.getElementById('banner-text'),
+        companyBadge: document.getElementById('company-badge'),
+        unitSubtitle: document.getElementById('unit-subtitle'),
+        yearSlicers: document.getElementById('year-slicers'),
+        quarterBtns: document.querySelectorAll('#quarter-slicers .slicer-btn'),
+        kpiRev: document.getElementById('kpi-rev'),
+        kpiRevDelta: document.getElementById('kpi-rev-delta'),
+        kpiGp: document.getElementById('kpi-gp'),
+        kpiGpDelta: document.getElementById('kpi-gp-delta'),
+        kpiGm: document.getElementById('kpi-gm'),
+        kpiGmDelta: document.getElementById('kpi-gm-delta'),
+        kpiNi: document.getElementById('kpi-ni'),
+        kpiNiDelta: document.getElementById('kpi-ni-delta'),
+        pivotTbody: document.getElementById('pivot-tbody'),
+        tableNote: document.getElementById('table-note'),
+        btnTemplate: document.getElementById('btn-download-template'),
+        btnImport: document.getElementById('btn-import-trigger'),
+        btnRestore: document.getElementById('btn-restore-demo'),
+        fileInput: document.getElementById('file-input')
+      };
+
+      const fmtNum = (n) => Number(n).toLocaleString('zh-TW', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+      const revNetChart = new Chart(document.getElementById('revNetChart').getContext('2d'), {
+        type: 'bar',
+        data: {
+          labels: [],
+          datasets: [
+            {
+              type: 'bar',
+              label: '營業收入',
+              data: [],
+              backgroundColor: 'rgba(56, 189, 248, 0.72)',
+              borderColor: '#38bdf8',
+              borderWidth: 1,
+              borderRadius: 6,
+              yAxisID: 'y'
+            },
+            {
+              type: 'line',
+              label: '稅後淨利',
+              data: [],
+              borderColor: '#10b981',
+              backgroundColor: '#10b981',
+              borderWidth: 3,
+              pointRadius: 4,
+              pointHoverRadius: 6,
+              tension: 0.25,
+              yAxisID: 'y1'
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          interaction: { mode: 'index', intersect: false },
+          plugins: { legend: { labels: { color: '#cbd5e1', font: { size: 12 } } } },
+          scales: {
+            x: { ticks: { color: '#94a3b8' }, grid: { color: 'rgba(148, 163, 184, 0.12)' } },
+            y: {
+              position: 'left',
+              title: { display: true, text: '營業收入', color: '#38bdf8', font: { size: 11 } },
+              ticks: { color: '#94a3b8' },
+              grid: { color: 'rgba(148, 163, 184, 0.12)' }
+            },
+            y1: {
+              position: 'right',
+              title: { display: true, text: '稅後淨利', color: '#10b981', font: { size: 11 } },
+              ticks: { color: '#94a3b8' },
+              grid: { drawOnChartArea: false }
+            }
+          }
+        }
+      });
+
+      const marginTrendChart = new Chart(document.getElementById('marginTrendChart').getContext('2d'), {
+        type: 'line',
+        data: {
+          labels: [],
+          datasets: [
+            {
+              label: '毛利率 (%)',
+              data: [],
+              borderColor: '#3b82f6',
+              backgroundColor: 'rgba(59, 130, 246, 0.15)',
+              borderWidth: 3,
+              pointRadius: 4,
+              fill: true,
+              tension: 0.25
+            },
+            {
+              label: '營益率 (%)',
+              data: [],
+              borderColor: '#f59e0b',
+              backgroundColor: 'rgba(245, 158, 11, 0.1)',
+              borderWidth: 3,
+              pointRadius: 4,
+              tension: 0.25
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          interaction: { mode: 'index', intersect: false },
+          plugins: { legend: { labels: { color: '#cbd5e1', font: { size: 12 } } } },
+          scales: {
+            x: { ticks: { color: '#94a3b8' }, grid: { color: 'rgba(148, 163, 184, 0.12)' } },
+            y: {
+              ticks: { color: '#94a3b8', callback: (v) => v + '%' },
+              grid: { color: 'rgba(148, 163, 184, 0.12)' }
+            }
+          }
+        }
+      });
+
+      function buildYearSlicers() {
+        const years = Array.from(new Set(activeData.map((d) => d.year))).sort();
+        el.yearSlicers.innerHTML = '<span class="slicer-label">年度篩選：</span>';
+
+        const allBtn = document.createElement('button');
+        allBtn.type = 'button';
+        allBtn.className = 'slicer-btn' + (selectedYear === 'ALL' ? ' active' : '');
+        allBtn.textContent = '全部年度';
+        allBtn.addEventListener('click', () => {
+          selectedYear = 'ALL';
+          buildYearSlicers();
+          renderAll();
+        });
+        el.yearSlicers.appendChild(allBtn);
+
+        years.forEach((yr) => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'slicer-btn' + (selectedYear === yr ? ' active' : '');
+          btn.textContent = yr + ' 年';
+          btn.addEventListener('click', () => {
+            selectedYear = yr;
+            buildYearSlicers();
+            renderAll();
+          });
+          el.yearSlicers.appendChild(btn);
+        });
+      }
+
+      function getFilteredData() {
+        return activeData.filter((d) => {
+          const matchY = selectedYear === 'ALL' || d.year === selectedYear;
+          const matchQ = selectedQuarter === 'ALL' || d.quarter === selectedQuarter;
+          return matchY && matchQ;
+        });
+      }
+
+      function formatDelta(elTarget, pct, suffix, isPP = false) {
+        if (pct === null || !isFinite(pct)) {
+          elTarget.className = 'kpi-delta delta-flat';
+          elTarget.textContent = '— 無前期可比較基準';
+          return;
+        }
+        const sign = pct >= 0 ? '▲ +' : '▼ ';
+        elTarget.className = 'kpi-delta ' + (pct >= 0 ? 'delta-up' : 'delta-down');
+        elTarget.textContent = `${sign}${Math.abs(pct).toFixed(2)}${isPP ? ' 個百分點' : '%'} ${suffix}`;
+      }
+
+      function renderKPIs(filtered) {
+        const sum = filtered.reduce(
+          (acc, d) => {
+            acc.rev += d.rev;
+            acc.gp += d.gp;
+            acc.op += d.op;
+            acc.ni += d.ni;
+            return acc;
+          },
+          { rev: 0, gp: 0, op: 0, ni: 0 }
+        );
+
+        const avgGm = sum.rev > 0 ? (sum.gp / sum.rev) * 100 : 0;
+        const unit = isCustomMode ? '' : ' 億元';
+
+        el.kpiRev.textContent = fmtNum(sum.rev) + unit;
+        el.kpiGp.textContent = fmtNum(sum.gp) + unit;
+        el.kpiGm.textContent = avgGm.toFixed(2) + '%';
+        el.kpiNi.textContent = fmtNum(sum.ni) + unit;
+
+        let revDelta = null, gpDelta = null, gmDelta = null, niDelta = null;
+        let label = '';
+
+        const years = Array.from(new Set(filtered.map((d) => d.year))).sort();
+        if (years.length >= 2) {
+          const prevY = years[years.length - 2];
+          const currY = years[years.length - 1];
+          const sumByYear = (yr) =>
+            filtered.filter((d) => d.year === yr).reduce((a, d) => ({
+              rev: a.rev + d.rev, gp: a.gp + d.gp, ni: a.ni + d.ni
+            }), { rev: 0, gp: 0, ni: 0 });
+          const p = sumByYear(prevY);
+          const c = sumByYear(currY);
+          if (p.rev > 0) revDelta = ((c.rev - p.rev) / p.rev) * 100;
+          if (p.gp > 0) gpDelta = ((c.gp - p.gp) / p.gp) * 100;
+          if (p.ni > 0) niDelta = ((c.ni - p.ni) / p.ni) * 100;
+          const pGm = p.rev > 0 ? (p.gp / p.rev) * 100 : 0;
+          const cGm = c.rev > 0 ? (c.gp / c.rev) * 100 : 0;
+          gmDelta = cGm - pGm;
+          label = `(${currY} vs ${prevY})`;
+        } else if (filtered.length >= 2) {
+          const p = filtered[filtered.length - 2];
+          const c = filtered[filtered.length - 1];
+          if (p.rev > 0) revDelta = ((c.rev - p.rev) / p.rev) * 100;
+          if (p.gp > 0) gpDelta = ((c.gp - p.gp) / p.gp) * 100;
+          if (p.ni > 0) niDelta = ((c.ni - p.ni) / p.ni) * 100;
+          gmDelta = c.gm - p.gm;
+          label = `(${c.year} ${c.quarter} vs ${p.quarter})`;
+        } else if (filtered.length === 1) {
+          const idx = activeData.indexOf(filtered[0]);
+          if (idx > 0) {
+            const p = activeData[idx - 1];
+            const c = filtered[0];
+            if (p.rev > 0) revDelta = ((c.rev - p.rev) / p.rev) * 100;
+            if (p.gp > 0) gpDelta = ((c.gp - p.gp) / p.gp) * 100;
+            if (p.ni > 0) niDelta = ((c.ni - p.ni) / p.ni) * 100;
+            gmDelta = c.gm - p.gm;
+            label = `(較上季 ${p.year} ${p.quarter})`;
+          }
+        }
+
+        formatDelta(el.kpiRevDelta, revDelta, label);
+        formatDelta(el.kpiGpDelta, gpDelta, label);
+        formatDelta(el.kpiGmDelta, gmDelta, label, true);
+        formatDelta(el.kpiNiDelta, niDelta, label);
+      }
+
+      function renderCharts(filtered) {
+        const labels = filtered.map((d) => `${d.year} ${d.quarter}`);
+        revNetChart.data.labels = labels;
+        revNetChart.data.datasets[0].data = filtered.map((d) => d.rev);
+        revNetChart.data.datasets[1].data = filtered.map((d) => d.ni);
+        revNetChart.update();
+
+        marginTrendChart.data.labels = labels;
+        marginTrendChart.data.datasets[0].data = filtered.map((d) => d.gm);
+        marginTrendChart.data.datasets[1].data = filtered.map((d) => d.om);
+        marginTrendChart.update();
+      }
+
+      function renderPivotTable(filtered) {
+        el.pivotTbody.innerHTML = '';
+        if (!filtered.length) {
+          el.pivotTbody.innerHTML = '<tr><td colspan="9" style="text-align:center;color:#94a3b8;padding:24px;">目前篩選條件無資料</td></tr>';
+          return;
+        }
+
+        const totalRev = filtered.reduce((s, d) => s + d.rev, 0);
+        const years = Array.from(new Set(filtered.map((d) => d.year))).sort();
+
+        years.forEach((yr) => {
+          const rows = filtered.filter((d) => d.year === yr);
+          let yRev = 0, yGp = 0, yOp = 0, yNi = 0;
+
+          rows.forEach((r) => {
+            yRev += r.rev;
+            yGp += r.gp;
+            yOp += r.op;
+            yNi += r.ni;
+            const share = totalRev > 0 ? (r.rev / totalRev) * 100 : 0;
+
+            const tr = document.createElement('tr');
+            tr.innerHTML = `
+              <td>${r.year}</td>
+              <td>${r.quarter}</td>
+              <td>${fmtNum(r.rev)}</td>
+              <td>${fmtNum(r.gp)}</td>
+              <td>${r.gm.toFixed(2)}%</td>
+              <td>${fmtNum(r.op)}</td>
+              <td>${r.om.toFixed(2)}%</td>
+              <td>${fmtNum(r.ni)}</td>
+              <td>${share.toFixed(1)}%</td>
+            `;
+            el.pivotTbody.appendChild(tr);
+          });
+
+          const yGm = yRev > 0 ? (yGp / yRev) * 100 : 0;
+          const yOm = yRev > 0 ? (yOp / yRev) * 100 : 0;
+          const yShare = totalRev > 0 ? (yRev / totalRev) * 100 : 0;
+          const subTr = document.createElement('tr');
+          subTr.className = 'subtotal-row';
+          subTr.innerHTML = `
+            <td>${yr} 小計</td>
+            <td>(${rows.length} 季)</td>
+            <td>${fmtNum(yRev)}</td>
+            <td>${fmtNum(yGp)}</td>
+            <td>${yGm.toFixed(2)}%</td>
+            <td>${fmtNum(yOp)}</td>
+            <td>${yOm.toFixed(2)}%</td>
+            <td>${fmtNum(yNi)}</td>
+            <td>${yShare.toFixed(1)}%</td>
+          `;
+          el.pivotTbody.appendChild(subTr);
+        });
+
+        const gTotals = filtered.reduce((a, d) => ({
+          rev: a.rev + d.rev, gp: a.gp + d.gp, op: a.op + d.op, ni: a.ni + d.ni
+        }), { rev: 0, gp: 0, op: 0, ni: 0 });
+        const gGm = gTotals.rev > 0 ? (gTotals.gp / gTotals.rev) * 100 : 0;
+        const gOm = gTotals.rev > 0 ? (gTotals.op / gTotals.rev) * 100 : 0;
+
+        const gTr = document.createElement('tr');
+        gTr.className = 'grandtotal-row';
+        gTr.innerHTML = `
+          <td>總計</td>
+          <td>(${filtered.length} 季)</td>
+          <td>${fmtNum(gTotals.rev)}</td>
+          <td>${fmtNum(gTotals.gp)}</td>
+          <td>${gGm.toFixed(2)}%</td>
+          <td>${fmtNum(gTotals.op)}</td>
+          <td>${gOm.toFixed(2)}%</td>
+          <td>${fmtNum(gTotals.ni)}</td>
+          <td>100.0%</td>
+        `;
+        el.pivotTbody.appendChild(gTr);
+      }
+
+      function updateBannerAndMeta() {
+        if (isCustomMode) {
+          el.banner.classList.add('is-custom');
+          el.bannerText.innerHTML =
+            '🏢 <strong>目前顯示：使用者自行匯入之企業內部營運資料</strong>（點擊上方「🔄 切回上市櫃示範財報」可還原台積電 2330 公開範例）';
+          el.companyBadge.textContent = '目前模式：企業內部匯入資料';
+          el.unitSubtitle.textContent = 'Web BI Executive Dashboard • 已載入自訂 CSV / Excel 企業營運財報數據';
+          el.tableNote.innerHTML =
+            '<strong>表格註記：</strong>目前顯示使用者自行匯入之內部營運資料（金額單位依匯入檔案為主）。可隨時點擊「🔄 切回上市櫃示範財報」還原台積電 (2330) 公開範例，或參考：' +
+            '<a href="https://mops.twse.com.tw/" target="_blank" rel="noopener noreferrer">公開資訊觀測站</a> ｜ ' +
+            '<a href="https://goodinfo.tw/tw/StockFinDetail.asp?RPT_CAT=IS_M_QUAR&STOCK_ID=2330" target="_blank" rel="noopener noreferrer">Goodinfo 財報明細</a> ｜ ' +
+            '<a href="https://statementdog.com/analysis/2330" target="_blank" rel="noopener noreferrer">財報狗</a>';
+        } else {
+          el.banner.classList.remove('is-custom');
+          el.bannerText.innerHTML =
+            '📊 本戰情室目前採用<strong>【台積電 (2330) 公開財報資訊】</strong>作為商業分析與作品集展示範例（引用來源：' +
+            '<span class="source-links">' +
+            '<a href="https://mops.twse.com.tw/" target="_blank" rel="noopener noreferrer">公開資訊觀測站</a> ｜ ' +
+            '<a href="https://goodinfo.tw/tw/StockFinDetail.asp?RPT_CAT=IS_M_QUAR&STOCK_ID=2330" target="_blank" rel="noopener noreferrer">Goodinfo 財報明細</a> ｜ ' +
+            '<a href="https://statementdog.com/analysis/2330" target="_blank" rel="noopener noreferrer">財報狗</a>' +
+            '</span>）。本系統採資料與介面分離設計，未來應用於自家公司時，僅需點擊「匯入本公司資料」替換為內部 CSV/Excel，即可 3 秒轉換為專屬營運看板！';
+          el.companyBadge.textContent = '示範標的：台積電 (2330)';
+          el.unitSubtitle.textContent = 'Web BI Executive Dashboard • 涵蓋近 8 季合併損益趨勢、毛利結構與年度樞紐分析（金額單位：新台幣億元）';
+          el.tableNote.innerHTML =
+            '<strong>表格註記：</strong>資料期間為 2024 Q1 – 2025 Q4（近 8 季合併財報），金額單位為 <strong>新台幣億元</strong>，稅後淨利採歸屬於母公司業主淨利。引用來源：' +
+            '<a href="https://mops.twse.com.tw/" target="_blank" rel="noopener noreferrer">台灣證券交易所 公開資訊觀測站 (MOPS)</a> ｜ ' +
+            '<a href="https://goodinfo.tw/tw/StockFinDetail.asp?RPT_CAT=IS_M_QUAR&STOCK_ID=2330" target="_blank" rel="noopener noreferrer">Goodinfo! 台積電 (2330) 財報明細</a> ｜ ' +
+            '<a href="https://statementdog.com/analysis/2330" target="_blank" rel="noopener noreferrer">財報狗 台積電 (2330) 財務分析</a>';
+        }
+      }
+
+      function renderAll() {
+        const filtered = getFilteredData();
+        renderKPIs(filtered);
+        renderCharts(filtered);
+        renderPivotTable(filtered);
+      }
+
+      el.quarterBtns.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          el.quarterBtns.forEach((b) => b.classList.remove('active'));
+          btn.classList.add('active');
+          selectedQuarter = btn.getAttribute('data-quarter');
+          renderAll();
+        });
+      });
+
+      el.btnTemplate.addEventListener('click', () => {
+        const headers = ['年度', '季度', '營業收入', '營業毛利', '營業利益', '稅後淨利', '毛利率(%)', '營益率(%)'];
+        const rows = DEMO_DATA.map((d) => [d.year, d.quarter, d.rev, d.gp, d.op, d.ni, d.gm, d.om].join(','));
+        const csvContent = '\uFEFF' + headers.join(',') + '\n' + rows.join('\n');
+        const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'BI_企業財報標準範本.csv';
+        a.click();
+        URL.revokeObjectURL(url);
+      });
+
+      el.btnImport.addEventListener('click', () => el.fileInput.click());
+
+      el.fileInput.addEventListener('change', (e) => {
+        const file = e.target.files[0];
+        if (!file) return;
+
+        const reader = new FileReader();
+        reader.onload = (evt) => {
+          try {
+            const data = new Uint8Array(evt.target.result);
+            const workbook = XLSX.read(data, { type: 'array' });
+            const firstSheet = workbook.Sheets[workbook.SheetNames[0]];
+            const jsonRows = XLSX.utils.sheet_to_json(firstSheet, { defval: '' });
+
+            const parseNum = (v) => Number(String(v).replace(/[,%\s]/g, '')) || 0;
+            const parsed = jsonRows
+              .map((r) => {
+                const year = String(r['年度'] ?? r['Year'] ?? r['year'] ?? '').trim();
+                let quarter = String(r['季度'] ?? r['Quarter'] ?? r['quarter'] ?? '').trim().toUpperCase();
+                if (/^[1-4]$/.test(quarter)) quarter = 'Q' + quarter;
+
+                const rev = parseNum(r['營業收入'] ?? r['Revenue'] ?? r['rev']);
+                const gp = parseNum(r['營業毛利'] ?? r['GrossProfit'] ?? r['gp']);
+                const op = parseNum(r['營業利益'] ?? r['OperatingIncome'] ?? r['op']);
+                const ni = parseNum(r['稅後淨利'] ?? r['NetIncome'] ?? r['ni']);
+                const gmRaw = parseNum(r['毛利率(%)'] ?? r['毛利率'] ?? r['GM']);
+                const omRaw = parseNum(r['營益率(%)'] ?? r['營益率'] ?? r['OM']);
+
+                const gm = gmRaw > 0 ? gmRaw : (rev > 0 ? (gp / rev) * 100 : 0);
+                const om = omRaw > 0 ? omRaw : (rev > 0 ? (op / rev) * 100 : 0);
+
+                return { year, quarter, rev, gp, op, ni, gm, om };
+              })
+              .filter((r) => r.year && r.quarter);
+
+            if (!parsed.length) {
+              alert('無法辨識有效財報資料列，請先下載標準範本並確認欄位名稱正確。');
+              return;
+            }
+
+            activeData = parsed;
+            isCustomMode = true;
+            selectedYear = 'ALL';
+            selectedQuarter = 'ALL';
+            el.quarterBtns.forEach((b) => b.classList.toggle('active', b.getAttribute('data-quarter') === 'ALL'));
+            updateBannerAndMeta();
+            buildYearSlicers();
+            renderAll();
+          } catch (err) {
+            alert('檔案解析失敗：' + err.message);
+          } finally {
+            el.fileInput.value = '';
+          }
+        };
+        reader.readAsArrayBuffer(file);
+      });
+
+      el.btnRestore.addEventListener('click', () => {
+        activeData = [...DEMO_DATA];
+        isCustomMode = false;
+        selectedYear = 'ALL';
+        selectedQuarter = 'ALL';
+        el.quarterBtns.forEach((b) => b.classList.toggle('active', b.getAttribute('data-quarter') === 'ALL'));
+        updateBannerAndMeta();
+        buildYearSlicers();
+        renderAll();
+      });
+
+      updateBannerAndMeta();
+      buildYearSlicers();
+      renderAll();
+    })();
+  </script>
+</body>
+</html>
